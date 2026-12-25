@@ -43,6 +43,8 @@ dialog{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding
 @media(max-height:480px) and (orientation:landscape){h1{font-size:clamp(30px,4.6vw,46px)}.top{padding-top:8px}.say{padding-top:4px}.say p{max-width:44ch}.b{padding:9px 18px;min-height:44px}}
 
 @media(max-width:900px){.game{grid-template-columns:1fr}}
+
+.mini{background:#74261f;color:#fff;grid-template-columns:1fr 1.5fr}.mini .b{background:#fff;color:var(--ink)}.mini .b:hover{background:var(--sun);color:var(--ink)}@media(max-width:900px){.mini{grid-template-columns:1fr}}@media(max-width:1000px){.top .k{display:none}}
 .gt{background:var(--night);color:#fff}.gt .top{padding-bottom:6px}.gt .say{align-items:end;padding-bottom:clamp(16px,2vw,30px)}.gt h1{font-size:clamp(38px,5.4vw,92px)}
 #game{position:relative;max-width:1500px;margin:0 auto;padding:0 clamp(0px,2.4vw,40px)}#game canvas{display:block;width:100%;aspect-ratio:1200/750;background:#1a1740 url(../../games/arena.jpg) center/cover;border-radius:clamp(0px,1.4vw,18px);touch-action:manipulation}
 #game canvas:focus-visible{outline:4px solid var(--sun);outline-offset:-4px}.pad{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;padding:16px clamp(18px,1.4vw,24px) clamp(34px,5vw,72px)}.pad p{flex:1 1 300px;min-height:3em;display:flex;align-items:center;font-weight:600;line-height:1.35}
