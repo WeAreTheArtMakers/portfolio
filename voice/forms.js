@@ -1,8 +1,9 @@
 // Three more ways to listen to a voice. Every function returns one mesh in millimetres: y is up, the flat base sits on y = 0.
-import{fft}from'./ses.js';
+import{fft}from'./ses.js?v=c';
+import{foot,ring,zip,panel}from'./engrave.js?v=c';
 const TAU=Math.PI*2,cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
 const blur=(a,s)=>{if(s<.3)return a.slice();const r=Math.ceil(s*3),k=[];for(let i=-r;i<=r;i++)k.push(Math.exp(-i*i/2/s/s));return a.map((_,i)=>{let v=0,w=0;for(let j=-r;j<=r;j++){const q=i+j;if(q<0||q>=a.length)continue;v+=a[q]*k[j+r];w+=k[j+r]}return v/w})},med=(a,r)=>a.map((_,i)=>{const q=a.slice(Math.max(0,i-r),i+r+1).sort((x,y)=>x-y);return q[q.length>>1]}),pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor((s.length-1)*p)]},at=(a,t)=>{const x=cl(t,0,1)*(a.length-1),i=Math.min(a.length-2,x|0);return mix(a[i],a[i+1],x-i)};
-const HN=5;
+const HN=14;
 // loudness, pitch (normalised autocorrelation), voicing, brightness and the shape of one vocal vibration, n moments along the sound
 export function listen(x,sr,n=240){const d=4,s4=sr/d,y=new Float32Array(Math.floor(x.length/d));for(let i=0;i<y.length;i++)y[i]=(x[i*d]+x[i*d+1]+x[i*d+2]+x[i*d+3])/4;
  const L=[],F=[],V=[],B=[],w=Math.round(s4*.036),lo=Math.floor(s4/480),hi=Math.ceil(s4/72),z=new Float32Array(w+hi),re=new Float32Array(1024),im=new Float32Array(1024);
@@ -12,37 +13,47 @@ export function listen(x,sr,n=240){const d=4,s4=sr/d,y=new Float32Array(Math.flo
  let P=F.map((f,i)=>ok[i]?cl(12*Math.log2(f/fm),-9,9):null),last=0;const nx=i=>{for(let j=i;j<n;j++)if(P[j]!==null)return[j,P[j]];return[n,0]};for(let i=0;i<n;i++){if(P[i]===null){const[j,v]=nx(i),a=i-1;for(let q=i;q<j;q++)P[q]=mix(last,v,(q-a)/(j-a));i=j-1}else last=P[i]}P=blur(med(P,4),n/60);
  // harmonics of one vibration, relative to the first
  const H=[];for(let k=0;k<n;k++){const o=new Float32Array(HN*2);if(ok[k]){const f=F[k],m=Math.round(sr/f*3),c=Math.round((k+.5)/n*x.length)-(m>>1),R=[];for(let h=1;h<=HN;h++){let a=0,b=0;for(let i=0;i<m;i++){const v=(x[c+i]||0)*(.5-.5*Math.cos(TAU*i/m)),p=TAU*h*f*i/sr;a+=v*Math.cos(p);b+=v*Math.sin(p)}R.push([a,b])}const p1=Math.atan2(R[0][1],R[0][0]);let s=0;for(const q of R)s+=Math.hypot(...q);R.forEach((q,i)=>{const g=Math.hypot(...q)/(s||1),p=Math.atan2(q[1],q[0])-(i+1)*p1;o[i*2]=g*Math.cos(p);o[i*2+1]=g*Math.sin(p)})}H.push(o)}
- for(let c=0;c<HN*2;c++){const q=blur(H.map(h=>h[c]),n/34);q.forEach((v,i)=>H[i][c]=v)}
+ for(let c=0;c<HN*2;c++){const q=blur(H.map(h=>h[c]),n/70);q.forEach((v,i)=>H[i][c]=v)}
  return{n,L:l,P,V:ok.map(Number),B,H,fm,voiced:fs.length/n}}
 function normals(pos,idx){const n=new Float32Array(pos.length);for(let i=0;i<idx.length;i+=3){const[a,b,c]=[idx[i]*3,idx[i+1]*3,idx[i+2]*3],u=[0,1,2].map(k=>pos[b+k]-pos[a+k]),v=[0,1,2].map(k=>pos[c+k]-pos[a+k]),q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for(const o of[a,b,c])for(let k=0;k<3;k++)n[o+k]+=q[k]}for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;n[i]/=l;n[i+1]/=l;n[i+2]/=l}return n}
-class M{constructor(){this.p=[];this.a=[];this.t=[];this.o=[];this.i=[]}v(p,a,t,o=1){this.p.push(...p);this.a.push(...a);this.t.push(t);this.o.push(o);return this.t.length-1}q(a,b,c,d){this.i.push(a,b,c,a,c,d)}f(a,b,c){this.i.push(a,b,c)}
+export class M{constructor(){this.p=[];this.a=[];this.t=[];this.o=[];this.i=[]}v(p,a,t,o=1){this.p.push(...p);this.a.push(...a);this.t.push(t);this.o.push(o);return this.t.length-1}q(a,b,c,d){this.i.push(a,b,c,a,c,d)}f(a,b,c){this.i.push(a,b,c)}
  end(x){const pos=new Float32Array(this.p),idx=new Uint32Array(this.i),nrm=normals(pos,idx),b=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<pos.length;i++){const k=i%3;b[k]=Math.min(b[k],pos[i]);b[k+3]=Math.max(b[k+3],pos[i])}return Object.assign({pos,nrm,idx,anc:new Float32Array(this.a),t:new Float32Array(this.t),ao:new Float32Array(this.o),box:b},x)}}
 
-// VESSEL. Height is time. Flutes are the vibration of the voice at that moment, their twist is the melody, the belly follows loudness.
-export function vessel(x,sr,o={}){const u=listen(x,sr,240),C=o.C??288,R=o.R??250,H=138,lob=9,g=o.sens??1,fl=(o.fine??1),Lo=blur(u.L.map(v=>Math.pow(v,.6*g)),5),Ls=blur(Lo,13),Ps=blur(u.P,9),tw=[0];for(let i=1;i<u.n;i++)tw[i]=tw[i-1]+(.0030+Ps[i]*.0013)*240/u.n;
- const body=t=>25+13*Math.sin(Math.PI*Math.pow(t,.8))*(1-.25*t)-3*t+9*(at(Ls,t)-.45)*ss(0,.15,t)*ss(1,.8,t)+Ps[Math.round(t*(u.n-1))]*.9*ss(0,.2,t)*(1-.3*t);
- const rad=(k)=>{const G=[];for(let r=0;r<=R;r++){const t=r/R,e=ss(0,.06,t)*(1-.55*ss(.9,1,t)),A=(3+6.9*at(Lo,t))*e*k,c=[];for(let h=0;h<HN*2;h++)c.push(at(u.H.map?HC[h]:0,t));const tw_=at(tw,t)*TAU*.62,row=new Float32Array(C),b=body(t);for(let i=0;i<C;i++){const a=i/C*TAU+tw_;let v=0;for(let h=1;h<=HN;h++){const p=a*lob*h;v+=(c[h*2-2]*Math.cos(p)+c[h*2-1]*Math.sin(p))*(h>2?fl:1)}row[i]=b+A*v}G.push(row)}return G};
- const HC=[];for(let h=0;h<HN*2;h++)HC.push(u.H.map(q=>q[h]));
- // undersides of the flutes are trimmed so that no part leans out more than about 50 degrees: it can stand without supports
- const lean=G=>{const dy=H/R;let m=0;for(let r=1;r<=R;r++)for(let i=0;i<C;i++){const a=G[r][(i+1)%C]-G[r][(i+C-1)%C],tn=a/(2*TAU/C*G[r][i]);m=Math.max(m,(G[r][i]-G[r-1][i])/dy/Math.sqrt(1+tn*tn))}return m};
- const k=.72,G=rad(k),dy=H/R,mx_=.97;for(let pass=0;pass<4;pass++){for(let r=1;r<=R;r++){const q=G[r],b=G[r-1],n=q.slice();for(let i=0;i<C;i++){const tn=(q[(i+1)%C]-q[(i+C-1)%C])/(2*TAU/C*q[i]);n[i]=Math.min(q[i],b[i]+mx_*dy*Math.sqrt(1+Math.min(tn*tn,1.2)))}for(let i=0;i<C;i++)q[i]=n[i]}if(pass<3)for(let r=1;r<R;r++)for(let i=0;i<C;i++)G[r][i]=.25*G[r-1][i]+.5*G[r][i]+.25*G[r+1][i]}
- const m=new M(),inn=G.map(r=>Math.min(...r)-2.4),Rin=70,rows=[];const ring=(f,y,t,ao)=>{const q=[];for(let i=0;i<C;i++){const a=i/C*TAU,r=f(i);q.push(m.v([r*Math.cos(a),y,r*Math.sin(a)],[r*.82*Math.cos(a),y,r*.82*Math.sin(a)],t,typeof ao==='function'?ao(i,r):ao))}rows.push(q)};
- const c0=m.v([0,0,0],[0,0,0],0,.4);for(let r=0;r<=R;r++){const mx=Math.max(...G[r]),mn=Math.min(...G[r]);ring(i=>G[r][i],r/R*H,r/R,(i,v)=>mix(.45,1,mx-mn>.5?(v-mn)/(mx-mn):1))}
- const fin=G[R],top=Math.min(...fin);ring(i=>fin[i]-.7,H+.9,1,1);ring(i=>mix(fin[i],top,.5)-1.5,H+.9,1,1);const ib=blur(inn,5).map((v,i)=>Math.min(v,inn[i]));for(let r=0;r<=Rin;r++){const t=1-r/Rin,y=4+t*(H-4);ring(()=>ib[Math.round(y/H*R)],y,y/H,mix(.12,.8,Math.pow(t,3)))}
- const c1=m.v([0,4,0],[0,4,0],0,.12);for(let r=0;r<rows.length-1;r++)for(let i=0;i<C;i++){const j=(i+1)%C;m.q(rows[r][i],rows[r+1][i],rows[r+1][j],rows[r][j])}for(let i=0;i<C;i++){const j=(i+1)%C;m.f(c0,rows[0][i],rows[0][j]);m.f(c1,rows.at(-1)[j],rows.at(-1)[i])}
- return m.end({kind:'vessel',k,lean:Math.atan(lean(G))*180/Math.PI,u})}
+// the sound as bars: the highest and lowest point of the wave in each short moment, 0..1
+const bars=(x,n)=>{const o=[];for(let i=0;i<n;i++){let a=0,b=0;for(let q=Math.floor(i/n*x.length),z=Math.floor((i+1)/n*x.length);q<z;q++){if(x[q]>a)a=x[q];if(-x[q]>b)b=-x[q]}o.push([a,b])}const t=Math.max(1e-4,...o.map(q=>Math.max(...q)));return o.map(q=>q.map(v=>v/t))};
+// VESSEL. A slender vase with the sound wave worn once around its body, start and end meeting at the back.
+// Every fine upright rib is one short moment: its upper end is the highest point of the wave there, its lower end the lowest.
+export function vessel(x,sr,o={}){const z=Object.assign({H:172,rel:1.7,fill:.66,pw:.72,up:66,dn:50,mid:74,N:104},o.z),u=listen(x,sr,240),H=z.H,FT=8.5,g=o.sens??1,PB=6,nb=Math.round(z.N*mix(.7,1.16,cl(((o.fine??1)-.55)/.75,0,1))),C=nb*PB,R=o.R??230;
+ const KN=[[0,21.5],[.05,21.8],[.16,27.5],[.30,35],[.43,38],[.56,35],[.68,26.5],[.78,18.8],[.87,15.6],[.94,16.2],[1,19.5]];
+ const body=y=>{const t=cl(y/H,0,1);let k=0;while(k<KN.length-2&&t>KN[k+1][0])k++;const P=q=>KN[cl(q,0,KN.length-1)],sl=q=>{const a=P(q-1),b=P(q+1);return(b[1]-a[1])/(b[0]-a[0])},[x0,y0]=KN[k],[x1,y1]=KN[k+1],h=x1-x0,f=(t-x0)/h,f2=f*f,f3=f2*f;return(2*f3-3*f2+1)*y0+(f3-2*f2+f)*h*sl(k)+(3*f2-2*f3)*y1+(f3-f2)*h*sl(k+1)};
+ const pad=Math.round(nb*.035),B=bars(x,nb-2*pad).map(q=>q.map(v=>Math.pow(v,z.pw*g))),r0=Math.ceil(FT/H*R)+1,dy=H/R,lim=.97,G=[],K=[],tt=i=>((.75-(i+.5)/C)%1+1)%1;
+ for(let r=0;r<=R;r++){const y=r*dy,b=body(y),row=new Float32Array(C),lit=new Float32Array(C);for(let i=0;i<C;i++){const w=tt(i)*nb,bi=Math.floor(w)-pad,q=B[bi];let d=0;if(q){const f=(w-Math.floor(w)-.5)*2/z.fill,up=1.6+q[0]*z.up,dn=1.6+q[1]*z.dn,v=y-z.mid,e=v>0?v/up:-v/dn;if(e<1&&Math.abs(f)<1)d=Math.sqrt(1-f*f)*ss(0,1,Math.min(1,(1-e)*(v>0?up:dn)/9))*mix(.5,1,Math.min(1,(up+dn)/50))}lit[i]=d;row[i]=b+z.rel*d*Math.min(1,b/27)}G.push(row);K.push(lit)}
+ // undersides are cut back so that no part leans out more than about 45 degrees: it is designed to stand without supports
+ for(let r=1;r<=R;r++)for(let i=0;i<C;i++)G[r][i]=Math.min(G[r][i],G[r-1][i]+lim*dy);let ln=0;for(let r=1;r<=R;r++)for(let i=0;i<C;i++)ln=Math.max(ln,(G[r][i]-G[r-1][i])/dy);
+ const m=new M(),Rin=36,rows=[],mk=(f,y,ao,tm)=>{const q=[];for(let i=0;i<C;i++){const a=(i+.5)/C*TAU,r=f(i);q.push(m.v([r*Math.cos(a),y,r*Math.sin(a)],[r*.82*Math.cos(a),y,r*.82*Math.sin(a)],tm(i),typeof ao==='function'?ao(i):ao))}rows.push(q)},top_=foot(m,body,FT,2.9,()=>-1,o.ink);
+ for(let r=r0;r<=R;r++)mk(i=>G[r][i],r*dy,i=>{const k=K[r];return k[i]>.25?1:mix(.66,1,1-Math.max(k[(i+2)%C],k[(i+C-2)%C],k[(i+3)%C]*.6,k[(i+C-3)%C]*.6))},tt);
+ zip(m,top_,ring(rows[0],top_[0][1]-Math.PI/C).map(([v,a])=>[v,a+Math.PI/C]),false);
+ const fin=body(H);mk(()=>fin-.6,H+.8,1,tt);mk(()=>fin-1.7,H+.8,1,tt);for(let r=0;r<=Rin;r++){const t=1-r/Rin,y=4+t*(H-4);mk(()=>body(y)-2.4,y,mix(.12,.8,Math.pow(t,3)),tt)}
+ const c1=m.v([0,4,0],[0,4,0],0,.12);for(let r=0;r<rows.length-1;r++)for(let i=0;i<C;i++){const j=(i+1)%C;m.q(rows[r][i],rows[r+1][i],rows[r+1][j],rows[r][j])}for(let i=0;i<C;i++)m.f(c1,rows.at(-1)[(i+1)%C],rows.at(-1)[i]);
+ return m.end({kind:'vessel',k:1,lean:Math.atan(ln)*180/Math.PI,u})}
 
-// DAHLIA. Each petal is one moment, from the heart outwards. Length is loudness, width is how much voice it holds, lift is pitch.
-export function dahlia(x,sr,o={}){const n=o.n??110,u=listen(x,sr,240),g=o.sens??1,m=new M(),GA=2.399963,Lm=[],A=11,B=5;for(let i=0;i<n;i++){let v=0,c=0,p=0,s=0;const a=Math.floor(i/n*240),b=Math.max(a+1,Math.floor((i+1)/n*240));for(let j=a;j<b;j++){v=Math.max(v,u.L[j]);c+=u.V[j];p+=u.P[j];s++}Lm.push([Math.pow(v,.65*g),c/s,p/s])}
- const core=(y,r)=>[r,y],sh=u=>[21*Math.sqrt(Math.max(0,1-Math.pow(1-u,2))),9+13*(1-u*u)*1];
- const petal=(P0,az,el,len,wid,cup,curl,t)=>{const ca=Math.cos(az),sa=Math.sin(az),top=[],bot=[],an=[P0[0],P0[1],P0[2]];for(let i=0;i<=A;i++){const s=i/A,e=el-curl*s*s,ee=el-curl*s*s/3,fr=len*s*Math.cos(ee),fy=len*s*Math.sin(ee),w=wid*(.34*(1-s)+Math.pow(Math.sin(Math.PI*Math.min(.985,.13+.87*Math.pow(s,.86))),.75)),th=mix(1.25,.72,s),a=[],b=[];for(let j=0;j<=B;j++){const q=j/B*2-1,lx=q*w,up=cup*q*q*w*.55+(1-q*q)*0,nr=-Math.sin(e),ny=Math.cos(e),mk=(d)=>{const r=P0[3]+fr+nr*(up+d),y=P0[1]+fy+ny*(up+d);return[r*ca-lx*sa,y,r*sa+lx*ca]};const k=(1-Math.pow(Math.abs(q),3)*.55)*(i===A?.6:1);a.push(m.v(mk(th*k),an,t,mix(.28,1,ss(0,.55,s))));b.push(m.v(mk(-th*k),an,t,mix(.2,.75,ss(0,.7,s))))}top.push(a);bot.push(b)}
+// DAHLIA. Each petal is one moment, from the heart outwards, and carries the sound wave of exactly that moment as raised veins.
+// Length is loudness, lift is pitch. The words are cut into the foot.
+export function dahlia(x,sr,o={}){const z=Object.assign({W:13,rel:.75},o.z),n=o.n??62,u=listen(x,sr,240),g=o.sens??1,m=new M(),GA=2.399963,Lm=[],W=Math.round(z.W*mix(.75,1.1,cl(((o.fine??1)-.55)/.75,0,1))),BR=[[0,0],[.16,0],[.30,1],[.70,1],[.84,0]],SS=[[0,-1,0],[.05,-1,0]],UP=6,B=8,pk=bars(x,n*W);
+ for(let b=0;b<W;b++)for(const[f,h]of BR)SS.push([.1+.8*(b+f)/W,b,h]);SS.push([.9,-1,0],[.955,-1,0],[1,-1,0]);const A=SS.length-1;
+ for(let i=0;i<n;i++){let v=0,c=0,p=0,s=0;const a=Math.floor(i/n*240),b=Math.max(a+1,Math.floor((i+1)/n*240));for(let j=a;j<b;j++){v=Math.max(v,u.L[j]);c+=u.V[j];p+=u.P[j];s++}Lm.push([Math.pow(v,.65*g),c/s,p/s])}
+ const petal=(P0,az,el,len,wid,cup,curl,t,w2)=>{const ca=Math.cos(az),sa=Math.sin(az),top=[],bot=[],an=[P0[0],P0[1],P0[2]];for(let i=0;i<=A;i++){const[s,bi,hh]=SS[i],e=el-curl*s*s,ee=el-curl*s*s/3,fr=len*s*Math.cos(ee),fy=len*s*Math.sin(ee),w=wid*(.34*(1-s)+Math.pow(Math.sin(Math.PI*Math.min(.985,.13+.87*Math.pow(s,.86))),.75)),th=mix(1.25,.8,s),q2=bi<0?[.3,.3]:w2[bi],ea=v=>.10+.70*Math.pow(v,.75*g),hi=ea(q2[0]),lo=ea(q2[1]),Q=[-1,-lo-.09,-lo,-lo*.5,0,hi*.5,hi,hi+.09,1],a=[],b=[];for(let j=0;j<=B;j++){const q=Q[j],lx=q*w,up=cup*q*q*w*.55,nr=-Math.sin(e),ny=Math.cos(e),mk=d=>{const r=P0[3]+fr+nr*(up+d),y=P0[1]+fy+ny*(up+d);return[r*ca-lx*sa,y,r*sa+lx*ca]},k=(1-Math.pow(Math.abs(q),3)*.5)*(i===A?.6:1),on=j>1&&j<7?hh:0;a.push(m.v(mk(th*k+z.rel*on),an,t,mix(.3,1,ss(0,.5,s))*(on||bi<0?1:.72)));b.push(m.v(mk(-th*k),an,t,mix(.2,.75,ss(0,.7,s))))}top.push(a);bot.push(b)}
   for(let i=0;i<A;i++){for(let j=0;j<B;j++){m.q(top[i][j],top[i][j+1],top[i+1][j+1],top[i+1][j]);m.q(bot[i][j],bot[i+1][j],bot[i+1][j+1],bot[i][j+1])}m.q(top[i][0],top[i+1][0],bot[i+1][0],bot[i][0]);m.q(top[i][B],bot[i][B],bot[i+1][B],top[i+1][B])}for(let j=0;j<B;j++){m.q(top[0][j],bot[0][j],bot[0][j+1],top[0][j+1]);m.q(top[A][j],top[A][j+1],bot[A][j+1],bot[A][j])}};
- for(let i=0;i<n;i++){const s=(i+.6)/n,[l,v,p]=Lm[i],q=Math.sqrt(s),r=2+16*q,y=27-14*s*s,el=mix(1.42,.02,Math.pow(s,.8))+cl(p,-6,6)*.022,len=(7+15*q)*(.42+.0*l)+(7+25*q)*l;petal([r*.4*Math.cos(i*GA),y-3,r*.4*Math.sin(i*GA),r*.72],i*GA,el,len,mix(2,3.1,q)*(1+1.05*v)*(.65+.5*l),mix(.95,.42,q),mix(-.32,.55,q)*(.6+.6*l),(i+.5)/n)}
- // heart and foot: one closed turned body
- const pr=[[0,0],[24,0],[25,1.2],[24,2.6],[15,6],[13,10],[17,15],[16,20],[10,25],[4,27.5],[0,28]],S=48;let pv=null;for(let k=0;k<pr.length;k++){const q=[];if(pr[k][0]===0)q.push(m.v([0,pr[k][1],0],[0,pr[k][1],0],0,.5));else for(let i=0;i<S;i++){const a=i/S*TAU,p=[pr[k][0]*Math.cos(a),pr[k][1],pr[k][0]*Math.sin(a)];q.push(m.v(p,p,0,pr[k][1]>8?.3:.9))}if(pv)for(let i=0;i<S;i++){const j=(i+1)%S;if(pv.length===1)m.f(pv[0],q[i],q[j]);else if(q.length===1)m.f(pv[i],q[0],pv[j]);else m.q(pv[i],q[i],q[j],pv[j])}pv=q}
+ for(let i=0;i<n;i++){const s=(i+.6)/n,[l,v,p]=Lm[i],q=Math.sqrt(s),r=2+16*q,y=27+UP-14*s*s,el=mix(1.42,.10,Math.pow(s,.8))+cl(p,-6,6)*.022,len=(7+15*q)*.44+(7+25*q)*l;petal([r*.4*Math.cos(i*GA),y-3,r*.4*Math.sin(i*GA),r*.72],i*GA,el,len,mix(3,5.2,q)*(1+.8*v)*(.72+.42*l),mix(.95,.36,q),mix(-.32,.42,q)*(.6+.6*l),(i+.5)/n,pk.slice(i*W,i*W+W))}
+ // foot and heart: one closed turned body
+ const tp=foot(m,()=>25,6.6,2,()=>-1,o.ink),pr=[[24.3,7.2],[16,9.5],[13,13],[17,21],[16,26],[10,31],[4,33.5],[0,34]],S=120;let pv=null;for(const[r,y]of pr){const q=[];if(!r)q.push(m.v([0,y,0],[0,y,0],-1,.5));else for(let i=0;i<S;i++){const a=i/S*TAU,p=[r*Math.cos(a),y,r*Math.sin(a)];q.push(m.v(p,p,-1,y>9?.3:.9))}if(!pv)zip(m,tp,ring(q,tp[0][1]),false);else for(let i=0;i<S;i++){const j=(i+1)%S;q.length===1?m.f(pv[i],q[0],pv[j]):m.q(pv[i],q[i],q[j],pv[j])}pv=q}
  return m.end({kind:'dahlia',u})}
 
-// VALLEY. A spectrogram as land: time runs left to right, deep tones rise at the back, hissing consonants in front.
+// STAND for the shell, in scene units (k = units per millimetre): a wooden bar with the words on its front and two pins that reach into the core.
+export function stand(x0,x1,pins,top,k,ik){const m=new M(),y1=.24,z=.34,f=(a,b,c,d)=>{const v=[a,b,c,d].map(p=>m.v(p,p,0,1));m.q(...v)};f([x0,y1,z],[x1,y1,z],[x1,y1,-z],[x0,y1,-z]);f([x1,0,-z],[x0,0,-z],[x0,y1,-z],[x1,y1,-z]);f([x1,0,z],[x1,0,-z],[x1,y1,-z],[x1,y1,z]);f([x0,0,-z],[x0,0,z],[x0,y1,z],[x0,y1,-z]);f([x0,0,-z],[x1,0,-z],[x1,0,z],[x0,0,z]);
+ panel(m,x0,x1,0,y1,z,[x0,x1],ik,8*k,3.6,.7,k);for(const px of pins){const n=20,r=.032,yb=y1-.03,R=[yb,top].map(y=>{const q=[];for(let i=0;i<n;i++){const a=i/n*TAU,p=[px+Math.cos(a)*r,y,Math.sin(a)*r];q.push(m.v(p,p,0,1))}return q}),c=[yb,top].map(y=>m.v([px,y,0],[px,y,0],0,1));for(let i=0;i<n;i++){const j=(i+1)%n;m.q(R[0][i],R[1][i],R[1][j],R[0][j]);m.f(c[0],R[0][i],R[0][j]);m.f(c[1],R[1][j],R[1][i])}}return m.end({kind:'stand'})}
+
+// VALLEY. Time runs from left to right, deep tones rise at the back. The words are cut into the front edge.
 export function valley(x,sr,o={}){const X=o.X??300,Z=o.Z??190,W=164,D=92,g=o.sens??1,NB=120,NT=Math.min(320,Math.max(120,Math.round(x.length/sr*190))),N=2048,re=new Float32Array(N),im=new Float32Array(N),f_=j=>70+4900*Math.pow(j/NB,1.45),E=[],win=Math.round(sr*.036);
  for(let k=0;k<NT;k++){const c=Math.round((k+.5)/NT*x.length)-(win>>1);re.fill(0);im.fill(0);for(let i=0;i<win;i++)re[i]=(x[c+i]||0)*(.5-.5*Math.cos(TAU*i/win));fft(re,im);const r=[];for(let j=0;j<NB;j++){const q=f_(j)*N/sr,i=q|0,h=n=>Math.hypot(re[n],im[n]);r.push(mix(h(i),h(i+1),q-i)*(1+j*.022))}E.push(r)}
  const mx=pct(E.flat(),.998)||1;let G=E.map(r=>r.map(v=>Math.pow(cl(1+Math.log10(v/mx+1e-6)/1.9,0,1.08),1.55*g)));const bt=(o.fine??1),f1=NT/150/bt,f2=.75/bt;G=G.map(r=>blur(r,f2));for(let j=0;j<NB;j++){const q=blur(G.map(r=>r[j]),f1);q.forEach((v,i)=>G[i][j]=v)}
@@ -51,7 +62,8 @@ export function valley(x,sr,o={}){const X=o.X??300,Z=o.Z??190,W=164,D=92,g=o.sen
  for(let i=0;i<=X;i++){const r=[];for(let k=0;k<=Z;k++){const y=Y(i,k);let s=0;for(const[d,e]of[[4,0],[-4,0],[0,4],[0,-4],[8,0],[-8,0],[0,8],[0,-8]])s+=Math.max(0,Y(cl(i+d,0,X),cl(k+e,0,Z))-y);r.push(m.v(p(i,k,y),p(i,k,6),i/X,cl(1-s/46,.25,1)))}V.push(r)}
  for(let i=0;i<X;i++)for(let k=0;k<Z;k++)m.q(V[i][k],V[i][k+1],V[i+1][k+1],V[i+1][k]);
  const rim=[];for(let i=0;i<X;i++)rim.push([i,0]);for(let k=0;k<Z;k++)rim.push([X,k]);for(let i=X;i>0;i--)rim.push([i,Z]);for(let k=Z;k>0;k--)rim.push([0,k]);
- const side=rim.map(([i,k])=>[m.v(p(i,k,Y(i,k)),p(i,k,Y(i,k)),0,1),m.v(p(i,k,0),p(i,k,0),0,.7),m.v(p(i,k,0),p(i,k,0),0,.7)]),c=m.v([0,0,0],[0,0,0],0,.5);side.forEach((s,i)=>{const q=side[(i+1)%side.length];m.q(s[0],q[0],q[1],s[1]);m.f(c,s[2],q[2])});
+ const topx=[];for(let i=0;i<=X;i++)topx.push((i/X-.5)*W);panel(m,-W/2,W/2,0,6,D/2,topx,o.ink,7,1.75);
+ const side=rim.map(([i,k])=>[m.v(p(i,k,Y(i,k)),p(i,k,Y(i,k)),0,1),m.v(p(i,k,0),p(i,k,0),0,.7),m.v(p(i,k,0),p(i,k,0),0,.7)]),c=m.v([0,0,0],[0,0,0],0,.5);side.forEach((s,i)=>{const q=side[(i+1)%side.length],fr=rim[i][1]===Z&&rim[(i+1)%rim.length][1]===Z;if(!fr){m.q(s[0],q[0],q[1],s[1]);m.f(c,s[2],q[2])}});m.f(c,m.v([W/2,0,D/2],[W/2,0,D/2],0,.7),m.v([-W/2,0,D/2],[-W/2,0,D/2],0,.7));
  return m.end({kind:'valley'})}
 
 // binary STL, z up, millimetres

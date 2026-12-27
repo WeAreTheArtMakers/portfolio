@@ -1,0 +1,21 @@
+// The spoken words, cut into the object. ink() draws the text once and answers "how deep is the letter here?" in millimetres.
+const TAU=Math.PI*2;
+export function ink(text,cap=3.6,max=1e9){text=(text||'').trim().normalize('NFC');if(!text)return null;const P=18,F='700 100px Gabarito,system-ui,sans-serif',c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});g.font=F;const ch=g.measureText('H').actualBoundingBoxAscent||70,ls=6,W0=[...text].reduce((s,q)=>s+g.measureText(q).width+ls,-ls);let k=cap/ch;if(W0*k>max)k=max/W0;cap=ch*k;
+ const w=W0*k,up=cap*1.42,dn=cap*.42,W=Math.ceil((w+1)*P),H=Math.ceil((up+dn)*P);c.width=W;c.height=H;g.font=F;g.fillStyle='#fff';g.setTransform(k*P,0,0,k*P,.5*P,up*P);let x=0;for(const q of text){g.fillText(q,x,0);x+=g.measureText(q).width+ls}
+ const d=g.getImageData(0,0,W,H).data;let a=new Float32Array(W*H);for(let i=0;i<W*H;i++)a[i]=d[i*4+3]/255;for(let r=0;r<2;r++)for(const[s,n]of[[1,W],[W,H]]){const b=new Float32Array(W*H);for(let i=0;i<W*H;i++){const p=s===1?i%W:i/W|0;b[i]=(a[i]*2+(p>0?a[i-s]:0)+(p<n-1?a[i+s]:0))/4}a=b}
+ return pack(a,W,H,P,w,up,dn,cap)}
+export const pack=(a,W,H,P,w,up,dn,cap)=>({w,up,dn,cap,at(u,v){const x=(u+.5)*P-.5,y=(up-v)*P-.5,i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=W-1||j>=H-1)return 0;const p=x-i,q=y-j,s=(a[j*W+i]*(1-p)+a[j*W+i+1]*p)*(1-q)+(a[j*W+W+i]*(1-p)+a[j*W+W+i+1]*p)*q;return Math.max(0,Math.min(1,(s-.18)/.64))}});
+// joins two rows of points whose spacing differs; a and b are [vertex, position] sorted by position with equal ends
+export function zip(m,a,b,flip){let i=0,j=0;while(i<a.length-1||j<b.length-1){if(j>=b.length-1||(i<a.length-1&&a[i+1][1]<=b[j+1][1])){flip?m.f(a[i][0],a[i+1][0],b[j][0]):m.f(a[i][0],b[j][0],a[i+1][0]);i++}else{flip?m.f(a[i][0],b[j+1][0],b[j][0]):m.f(a[i][0],b[j][0],b[j+1][0]);j++}}}
+const steps=(a,b,s)=>{const n=Math.max(1,Math.round((b-a)/s)),o=[];for(let i=0;i<=n;i++)o.push(a+(b-a)*i/n);return o};
+// a round foot with the words on its front. rad(y) is the radius; returns the top row for zip()
+export function foot(m,rad,h,base,t,k,C=192){const r0=rad(base),half=k?k.w/2+1.4:0,aw=half/r0,mid=Math.PI/2-.3,ang=k?[...steps(mid-aw,mid+aw,.2/r0),...steps(mid+aw,mid-aw+TAU,TAU/C).slice(1,-1)]:steps(0,TAU,TAU/C).slice(0,-1),n=ang.length;
+ const ys=k?[0,.5,...steps(Math.max(.7,base-k.dn),Math.min(h-.3,base+k.up*.94),.2),h]:[0,.5,h*.5,h],R=ys.map((y,q)=>ang.map(a=>{const u=(mid-a)*r0,d=k&&q>1&&q<ys.length-1&&Math.abs(u)<half?k.at(u+k.w/2,y-base):0,r=rad(y)-(q===0?.5:0)-.55*d,p=[r*Math.cos(a),y,r*Math.sin(a)];return m.v(p,p,t(y),1-.8*d)}));
+ const c=m.v([0,0,0],[0,0,0],0,.4),b=ang.map(a=>{const r=rad(0)-.5,p=[r*Math.cos(a),0,r*Math.sin(a)];return m.v(p,p,0,.5)});for(let i=0;i<n;i++){const j=(i+1)%n;m.f(c,b[i],b[j]);for(let q=0;q<ys.length-1;q++)m.q(R[q][i],R[q+1][i],R[q+1][j],R[q][j])}const top=R.at(-1);return[...ang.map((a,i)=>[top[i],a]),[top[0],ang[0]+TAU]]}
+// the same start angle for a ring of evenly spaced points
+export const ring=(row,s0)=>{const C=row.length,i0=Math.ceil(s0/TAU*C-1e-6),o=[];for(let i=0;i<=C;i++)o.push([row[(((i0+i)%C)+C)%C],(i0+i)/C*TAU]);return o};
+// a flat front panel (z fixed, facing the viewer), with words. top: x positions of the upper edge
+export function panel(m,x0,x1,y0,y1,z,topx,k,u0,base,dep=.55,sc=1,al=1){const V=(x,y,d=0)=>{const p=[x,y,z-dep*d*sc];return m.v(p,p,0,al*(1-.8*d))};if(!k){const a=topx.map(x=>[V(x,y1),x]),b=[[V(x0,y0),x0],[V(x1,y0),x1]];zip(m,a,b,false);return}
+ const ax=x0+u0-1.2*sc,bx=Math.min(x1-.5*sc,x0+u0+(k.w+1.2)*sc),ay=Math.max(y0+.3*sc,y0+(base-k.dn)*sc),by=Math.min(y1-.3*sc,y0+(base+k.up*.94)*sc),xs=steps(ax,bx,.2*sc),ys=steps(ay,by,.2*sc),G=ys.map(y=>xs.map(x=>V(x,y,k.at((x-x0-u0)/sc,(y-y0)/sc-base))));for(let j=0;j<ys.length-1;j++)for(let i=0;i<xs.length-1;i++)m.q(G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i]);
+ const f=(v,a,b)=>(v-a)/(b-a),nx=xs.length-1,ny=ys.length-1,T=topx.map(x=>V(x,y1)),bl=V(x0,y0),br=V(x1,y0),side=(o,i)=>zip(m,o,i,true);
+ side([[bl,0],[br,1]],G[0].map((v,i)=>[v,f(xs[i],ax,bx)]));side([[br,0],[T.at(-1),1]],G.map((r,j)=>[r[nx],f(ys[j],ay,by)]));side(T.map((v,i)=>[v,1-f(topx[i],x0,x1)]).reverse(),G[ny].map((v,i)=>[v,1-f(xs[i],ax,bx)]).reverse());side([[T[0],0],[bl,1]],G.map((r,j)=>[r[0],1-f(ys[j],ay,by)]).reverse())}
