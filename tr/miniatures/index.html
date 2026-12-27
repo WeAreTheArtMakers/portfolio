@@ -92,4 +92,4 @@ room.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDef
 room.addEventListener('focusin',e=>{room.scrollLeft=room.scrollTop=0;const i=fr.indexOf(e.target);if(i>=0&&i!=at&&e.target.matches(':focus-visible'))go(i)});room.addEventListener('scroll',()=>{room.scrollLeft=room.scrollTop=0});
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{room.scrollIntoView({block:'center',behavior:still?'auto':'smooth'});go(+b.dataset.go)});
 new ResizeObserver(()=>go(at,0)).observe(room);window.__salon={go,get at(){return at},get c(){return c},get t(){return t}};go(-1);Object.assign(c,t);paint()})();
-</script></body></html>
+</script><script>try{if(location.hostname=='portfolio.wearetheartmakers.com'){let r='';try{r=document.referrer?new URL(document.referrer).hostname:''}catch(e){}fetch('https://app.wearetheartmakers.com/api/public/hit?s=portfolio&e=view&p='+encodeURIComponent('/portfolio'+location.pathname.toLowerCase())+'&r='+encodeURIComponent(r),{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}}catch(e){}</script></body></html>

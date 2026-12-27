@@ -132,4 +132,4 @@ new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(!seen&&A)A.suspend();el
 addEventListener('visibilitychange',()=>{if(A)document.hidden?A.suspend():mode=='play'&&A.resume()});
 Promise.all(['arena.jpg',...N.map(n=>n+'-sheet.png')].map(load)).then(()=>{reset();$('#game').classList.add('ok');requestAnimationFrame(loop);if(!calm)next(run)});
 window.__oyun={ses(){au();return[A,out]},get M(){return M},get mode(){return mode},get busy(){return busy},get turn(){return turn},choose,plan,at}})();
-</script></body></html>
+</script><script>try{if(location.hostname=='portfolio.wearetheartmakers.com'){let r='';try{r=document.referrer?new URL(document.referrer).hostname:''}catch(e){}fetch('https://app.wearetheartmakers.com/api/public/hit?s=portfolio&e=view&p='+encodeURIComponent('/portfolio'+location.pathname.toLowerCase())+'&r='+encodeURIComponent(r),{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}}catch(e){}</script></body></html>
